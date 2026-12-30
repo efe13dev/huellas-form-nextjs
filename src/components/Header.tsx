@@ -20,8 +20,12 @@ export function Header() {
 
   return (
     <header className="border-b border-border bg-white">
-      <div className="mx-auto flex max-w-5xl items-center gap-5 px-4 py-2 sm:px-6">
-        <Link href="/list" className="flex items-center gap-2">
+      <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center px-4 py-2 sm:px-6">
+        <Link
+          href="/list"
+          aria-label="Huellas"
+          className="flex items-center gap-2 justify-self-start"
+        >
           <Image src="/logo-huellas-opt.png" alt="" width={32} height={32} />
           <span className="hidden text-base font-extrabold text-foreground sm:inline">Huellas</span>
         </Link>
@@ -44,7 +48,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => signOut({ redirectTo: "/login" })}
-          className="ml-auto rounded-sm py-2 text-base text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="justify-self-end rounded-sm py-2 text-base text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Salir
         </button>
