@@ -1,125 +1,148 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-
-import { AnimalType } from "@/types";
+import { useState } from "react";
 
 import AnimalTable from "@/components/AnimalTable";
+import { ListSkeleton } from "@/components/ListSkeleton";
 import Pagination from "@/components/Pagination";
+import { Button } from "@/components/ui/button";
+import { ChoiceGroup } from "@/components/ui/choice-group";
 import { useAnimals } from "@/hooks/useAnimals";
 import { usePagination } from "@/hooks/usePagination";
+import { setUrlParams } from "@/lib/urlParams";
 
-type FilterStatus = "all" | "adopted" | "available";
+type FilterStatus = "todos" | "disponibles" | "adoptados";
+
+const validFilters: FilterStatus[] = ["todos", "disponibles", "adoptados"];
 
 function ListPage() {
-  const { animals, loading, error, handleDeleteAnimal, handleUpdateAnimal, handleToggleAdopted } =
-    useAnimals();
+  const {
+    animals,
+    loading,
+    error,
+    reload,
+    handleDeleteAnimal,
+    handleUpdateAnimal,
+    handleToggleAdopted,
+  } = useAnimals();
+  const searchParams = useSearchParams();
+  const [toggleError, setToggleError] = useState<string | null>(null);
 
-  const [filter, setFilter] = useState<FilterStatus>("all");
+  const rawFilter = searchParams.get("estado");
+  const filter: FilterStatus = validFilters.includes(rawFilter as FilterStatus)
+    ? (rawFilter as FilterStatus)
+    : "todos";
 
-  const filteredAnimals = useMemo(() => {
-    if (filter === "adopted") return animals.filter((a) => a.adopted);
-    if (filter === "available") return animals.filter((a) => !a.adopted);
-
-    return animals;
-  }, [animals, filter]);
-
-  const adoptedCount = animals.filter((a) => a.adopted).length;
-  const availableCount = animals.length - adoptedCount;
-
-  const counts: Record<FilterStatus, number> = {
-    all: animals.length,
-    adopted: adoptedCount,
-    available: availableCount,
+  const setFilter = (value: string) => {
+    setUrlParams({ estado: value === "todos" ? null : value, pagina: null });
   };
 
-  const {
-    currentPage,
-    totalPages,
-    paginatedData: paginatedAnimals,
-    goToPage,
-    itemsPerPage,
-    totalItems,
-  } = usePagination({ data: filteredAnimals, itemsPerPage: 10 });
+  const filteredAnimals =
+    filter === "adoptados"
+      ? animals.filter((a) => a.adopted)
+      : filter === "disponibles"
+        ? animals.filter((a) => !a.adopted)
+        : animals;
 
-  if (loading) {
-    return (
-      <main className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </main>
-    );
-  }
+  const counts = {
+    todos: animals.length,
+    disponibles: animals.filter((a) => !a.adopted).length,
+    adoptados: animals.filter((a) => a.adopted).length,
+  };
 
-  if (error && animals.length === 0) {
-    return (
-      <main className="px-4 py-10 sm:px-6">
-        <div className="mx-auto max-w-md text-center">
-          <p className="text-sm font-medium text-destructive">{error}</p>
-        </div>
-      </main>
-    );
-  }
+  const { currentPage, totalPages, paginatedData, goToPage, itemsPerPage, totalItems } =
+    usePagination({ data: filteredAnimals, itemsPerPage: 10 });
 
-  const filters: { key: FilterStatus; label: string }[] = [
-    { key: "all", label: "Todos" },
-    { key: "available", label: "Disponibles" },
-    { key: "adopted", label: "Adoptados" },
-  ];
+  const onToggleAdopted = async (id: string, adopted: boolean, name: string) => {
+    setToggleError(null);
+    try {
+      await handleToggleAdopted(id, adopted);
+    } catch {
+      setToggleError(`No se ha podido cambiar el estado de ${name}. Inténtalo de nuevo.`);
+    }
+  };
 
   return (
-    <main className="px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-semibold text-foreground">Animales</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {animals.length} registrados &middot; {availableCount} disponibles &middot;{" "}
-              {adoptedCount} adoptados
-            </p>
-          </div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Nuevo
-          </Link>
-        </div>
-
-        <div className="mb-4 flex gap-1">
-          {filters.map(({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => setFilter(key)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                filter === key
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {label} ({counts[key]})
-            </button>
-          ))}
-        </div>
-
-        <AnimalTable
-          animals={paginatedAnimals}
-          onDelete={handleDeleteAnimal}
-          onUpdate={(animalData: AnimalType) => handleUpdateAnimal(animalData.id, animalData)}
-          onToggleAdopted={handleToggleAdopted}
-        />
-
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={goToPage}
-          itemsPerPage={itemsPerPage}
-          totalItems={totalItems}
-        />
+    <>
+      <div className="mb-8 flex min-h-11 items-center justify-between gap-2">
+        <h1 className="text-2xl font-extrabold text-foreground">Animales</h1>
+        <Button asChild>
+          <Link href="/">Registrar animal</Link>
+        </Button>
       </div>
-    </main>
+
+      {loading ? (
+        <>
+          <div className="mb-6 h-9 w-72 rounded-md bg-muted" />
+          <ListSkeleton thumbClassName="h-16 w-16" rows={8} />
+        </>
+      ) : error ? (
+        <div>
+          <p role="alert" className="text-base text-destructive">
+            No se han podido cargar los animales.
+          </p>
+          <Button variant="outline" className="mt-4" onClick={reload}>
+            Volver a cargar
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="mb-6">
+            <ChoiceGroup
+              compact
+              hideLegend
+              legend="Estado"
+              name="estado"
+              value={filter}
+              onChange={setFilter}
+              options={{
+                todos: `Todos ${counts.todos}`,
+                disponibles: `Disponibles ${counts.disponibles}`,
+                adoptados: `Adoptados ${counts.adoptados}`,
+              }}
+            />
+          </div>
+
+          {toggleError && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              {toggleError}
+            </p>
+          )}
+
+          {filteredAnimals.length === 0 ? (
+            <p className="text-base text-muted-foreground">
+              {animals.length === 0
+                ? "Todavía no hay animales registrados."
+                : filter === "adoptados"
+                  ? "No hay animales adoptados."
+                  : "No hay animales disponibles."}
+            </p>
+          ) : (
+            <>
+              <AnimalTable
+                animals={paginatedData}
+                onDelete={handleDeleteAnimal}
+                onUpdate={async (animal) => handleUpdateAnimal(animal.id, animal)}
+                onToggleAdopted={(id, adopted) => {
+                  const name = animals.find((a) => a.id === id)?.name ?? "el animal";
+
+                  return onToggleAdopted(id, adopted, name);
+                }}
+              />
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+                itemsPerPage={itemsPerPage}
+                totalItems={totalItems}
+              />
+            </>
+          )}
+        </>
+      )}
+    </>
   );
 }
 

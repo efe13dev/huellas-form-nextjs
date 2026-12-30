@@ -5,7 +5,6 @@ import { NewsType } from "@/types";
 
 import { deleteImageFromCloudinary } from "@/app/services/cloudinaryService";
 import {
-  createNews as createNewsService,
   deleteNews as deleteNewsService,
   fetchNews as fetchNewsService,
   updateNews as updateNewsService,
@@ -15,91 +14,49 @@ import extractIdFromUrl from "@/utils/extractIdFromUrl";
 export const useNews = () => {
   const [news, setNews] = useState<NewsType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
-    const getNews = async () => {
-      try {
-        setLoading(true);
-        const result = await fetchNewsService();
-
-        if (!result || (Array.isArray(result) && result.length === 0)) {
-          setError("No se encontraron noticias en la base de datos.");
-          setNews([]);
-        } else {
-          setNews(Array.isArray(result) ? result : [result]);
-          setError(null);
-        }
-      } catch (err) {
-        console.error(err);
-        setError("Error al cargar la lista de noticias. Por favor, inténtalo de nuevo más tarde.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getNews();
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(false);
+    fetchNewsService()
+      .then((result) => setNews(Array.isArray(result) ? result : result ? [result] : []))
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, []);
 
-  const createNews = async (newsData: Omit<NewsType, "id" | "date">) => {
-    try {
-      const newNews = await createNewsService(newsData);
-
-      setNews((prevNews) => [...prevNews, newNews]);
-
-      return newNews;
-    } catch (error) {
-      console.error("Error al crear la noticia:", error);
-      throw new Error("Hubo un error al crear la noticia");
-    }
-  };
+  useEffect(() => load(), [load]);
 
   const handleUpdateNews = async (id: string, updatedFields: Partial<NewsType>) => {
-    try {
-      await updateNewsService(id, updatedFields);
-      setNews((prevNews) =>
-        prevNews.map((newsItem) =>
-          newsItem.id === id ? { ...newsItem, ...updatedFields } : newsItem,
-        ),
-      );
-    } catch (error) {
-      console.error("Error al actualizar la noticia:", error);
-      throw new Error("Hubo un error al actualizar la noticia");
-    }
+    await updateNewsService(id, updatedFields);
+    setNews((prevNews) =>
+      prevNews.map((newsItem) =>
+        newsItem.id === id ? { ...newsItem, ...updatedFields } : newsItem,
+      ),
+    );
   };
 
   const handleDeleteNews = useCallback(async (id: string) => {
-    if (!id) {
-      throw new Error("Error: el ID es necesario para eliminar la noticia");
-    }
+    const newsData = await fetchNewsService(id);
+    const newsItem = Array.isArray(newsData) ? newsData[0] : newsData;
 
-    try {
-      const newsData = await fetchNewsService(id);
-      const newsItem = Array.isArray(newsData) ? newsData[0] : newsData;
-
-      if (newsItem.image) {
-        try {
-          await deleteImageFromCloudinary(extractIdFromUrl(newsItem.image));
-        } catch (imageError) {
-          console.error("Error al eliminar imagen de Cloudinary:", imageError);
-        }
+    if (newsItem?.image) {
+      try {
+        await deleteImageFromCloudinary(extractIdFromUrl(newsItem.image));
+      } catch (imageError) {
+        console.error("Error al eliminar imagen de Cloudinary:", imageError);
       }
-
-      await deleteNewsService(id);
-      setNews((prevNews) => prevNews.filter((item) => item.id !== id));
-
-      return true;
-    } catch (error) {
-      console.error("Error al eliminar la noticia:", error);
-      throw new Error("Hubo un error al eliminar la noticia");
     }
+
+    await deleteNewsService(id);
+    setNews((prevNews) => prevNews.filter((item) => item.id !== id));
   }, []);
 
   return {
     news,
     loading,
     error,
-    createNews,
+    reload: load,
     handleUpdateNews,
     handleDeleteNews,
   };

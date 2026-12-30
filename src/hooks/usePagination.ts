@@ -1,82 +1,35 @@
-import { useState, useMemo } from "react";
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+
+import { setUrlParams } from "@/lib/urlParams";
 
 interface UsePaginationProps<T> {
   data: T[];
   itemsPerPage?: number;
 }
 
-interface UsePaginationReturn<T> {
-  currentPage: number;
-  totalPages: number;
-  paginatedData: T[];
-  goToPage: (page: number) => void;
-  nextPage: () => void;
-  prevPage: () => void;
-  goToFirstPage: () => void;
-  goToLastPage: () => void;
-  itemsPerPage: number;
-  totalItems: number;
-}
+export function usePagination<T>({ data, itemsPerPage = 10 }: UsePaginationProps<T>) {
+  const searchParams = useSearchParams();
 
-export function usePagination<T>({
-  data,
-  itemsPerPage = 10,
-}: UsePaginationProps<T>): UsePaginationReturn<T> {
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const totalPages = Math.ceil(data.length / itemsPerPage);
   const totalItems = data.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
 
-  const paginatedData = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
+  const raw = Number(searchParams.get("pagina"));
+  const currentPage = Number.isInteger(raw) && raw >= 1 ? Math.min(raw, totalPages) : 1;
 
-    return data.slice(startIndex, endIndex);
-  }, [data, currentPage, itemsPerPage]);
+  const paginatedData = useMemo(
+    () => data.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
+    [data, currentPage, itemsPerPage],
+  );
 
   const goToPage = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
+    const clamped = Math.min(Math.max(1, page), totalPages);
+
+    setUrlParams({ pagina: clamped === 1 ? null : String(clamped) });
+    window.scrollTo(0, 0);
   };
 
-  const nextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const goToFirstPage = () => {
-    setCurrentPage(1);
-  };
-
-  const goToLastPage = () => {
-    setCurrentPage(totalPages);
-  };
-
-  // Reset to first page when data changes
-  useMemo(() => {
-    if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(1);
-    }
-  }, [totalPages, currentPage]);
-
-  return {
-    currentPage,
-    totalPages,
-    paginatedData,
-    goToPage,
-    nextPage,
-    prevPage,
-    goToFirstPage,
-    goToLastPage,
-    itemsPerPage,
-    totalItems,
-  };
+  return { currentPage, totalPages, paginatedData, goToPage, itemsPerPage, totalItems };
 }

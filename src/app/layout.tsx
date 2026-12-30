@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 
-import { Inter } from "next/font/google";
-import { SessionProvider } from "next-auth/react";
+import { Nunito } from "next/font/google";
 
 import "./globals.css";
 
-const inter = Inter({
+const nunito = Nunito({
   subsets: ["latin"],
   display: "swap",
 });
@@ -22,9 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={`${inter.className} min-h-screen bg-background`}>
-        <SessionProvider>{children}</SessionProvider>
-      </body>
+      <body className={`${nunito.className} min-h-screen bg-background`}>{children}</body>
     </html>
   );
 }

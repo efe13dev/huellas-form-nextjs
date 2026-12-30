@@ -24,16 +24,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: "/login",
   },
   callbacks: {
-    authorized({ request, auth }) {
-      const { pathname } = request.nextUrl;
-      const protectedPaths = ["/", "/list", "/news", "/news-list"];
-
-      if (protectedPaths.some((path) => pathname === path)) {
-        return !!auth;
-      }
-
-      return true;
-    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;

@@ -39,28 +39,30 @@ const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-      <p className="text-xs text-muted-foreground">
-        {startItem}&ndash;{endItem} de {totalItems}
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {startItem}–{endItem} de {totalItems}
       </p>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+          aria-label="Página anterior"
+          className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
 
         {pages.map((page, i) =>
           page === "ellipsis" ? (
-            <span key={`e-${i}`} className="px-1 text-xs text-muted-foreground">
+            <span key={`e-${i}`} className="px-1 text-sm text-muted-foreground">
               &hellip;
             </span>
           ) : (
             <button
               key={page}
               onClick={() => onPageChange(page)}
-              className={`h-7 w-7 rounded-md text-xs font-medium transition-colors ${
+              aria-current={currentPage === page ? "page" : undefined}
+              className={`h-9 w-9 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 currentPage === page
                   ? "bg-foreground text-background"
                   : "text-muted-foreground hover:text-foreground"
@@ -74,7 +76,8 @@ const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+          aria-label="Página siguiente"
+          className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

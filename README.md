@@ -42,11 +42,11 @@ Huellas es una aplicación web interna diseñada para la gestión eficiente de l
    ```
 2. **Instalar dependencias:**
    ```bash
-   npm install
+   bun install
    ```
 3. **Ejecutar en modo desarrollo:**
    ```bash
-   npm run dev
+   bun dev
    ```
 4. **Abrir en el navegador:**
    ```bash

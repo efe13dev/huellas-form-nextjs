@@ -4,35 +4,35 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 220 40% 13%;
+    --background: 0 0% 100%;
+    --foreground: 10 16% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 40% 13%;
+    --card-foreground: 10 16% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 40% 13%;
+    --popover-foreground: 10 16% 15%;
 
-    --primary: 220 40% 13%;
-    --primary-foreground: 210 20% 98%;
+    --primary: 9 100% 78%;
+    --primary-foreground: 10 16% 15%;
 
-    --secondary: 210 18% 95%;
-    --secondary-foreground: 220 40% 13%;
+    --secondary: 20 8% 96%;
+    --secondary-foreground: 10 16% 15%;
 
-    --muted: 210 18% 95%;
-    --muted-foreground: 215 14% 46%;
+    --muted: 20 8% 96%;
+    --muted-foreground: 10 6% 40%;
 
-    --accent: 210 18% 95%;
-    --accent-foreground: 220 40% 13%;
+    --accent: 20 8% 96%;
+    --accent-foreground: 10 16% 15%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 4 74% 40%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 20% 90%;
-    --input: 214 20% 90%;
-    --ring: 220 40% 13%;
+    --border: 15 8% 88%;
+    --input: 10 5% 56%;
+    --ring: 10 16% 15%;
 
-    --radius: 0.375rem;
+    --radius: 0.75rem;
   }
 }
 
@@ -40,17 +40,10 @@
   * {
     @apply border-border;
   }
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "ss01", "tnum";
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }

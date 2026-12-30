@@ -11,55 +11,37 @@ import extractIdFromUrl from "@/utils/extractIdFromUrl";
 export function useAnimals() {
   const [animals, setAnimals] = useState<AnimalType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(false);
     fetchAnimals()
-      .then((result) => {
-        if (!result || (Array.isArray(result) && result.length === 0)) {
-          setError("No se encontraron animales en la base de datos.");
-          setAnimals([]);
-        } else {
-          setAnimals(Array.isArray(result) ? result : [result]);
-        }
-      })
-      .catch(() => {
-        setError("Error al cargar la lista de animales. Por favor, inténtalo de nuevo más tarde.");
-      })
+      .then((result) => setAnimals(Array.isArray(result) ? result : result ? [result] : []))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => load(), [load]);
+
   const handleDeleteAnimal = useCallback(async (id: string): Promise<void> => {
-    if (!id) {
-      throw new Error("Error: no hay ID para eliminar");
-    }
+    const animalData = await fetchAnimals(id);
+    const animal = Array.isArray(animalData) ? animalData[0] : animalData;
+    const photos: string[] = Array.isArray(animal?.photos)
+      ? animal.photos
+      : JSON.parse(typeof animal?.photos === "string" ? animal.photos : "[]");
 
-    try {
-      const animalData = await fetchAnimals(id);
-      const animal = Array.isArray(animalData) ? animalData[0] : animalData;
-      const photos: string[] = JSON.parse(typeof animal.photos === "string" ? animal.photos : "[]");
+    await Promise.all(photos.map((photo) => deleteImageFromCloudinary(extractIdFromUrl(photo))));
 
-      await Promise.all(photos.map((photo) => deleteImageFromCloudinary(extractIdFromUrl(photo))));
-
-      await deleteAnimal(id);
-      setAnimals((prevAnimals) => prevAnimals.filter((animal) => animal.id !== id));
-    } catch (error) {
-      console.error("Error al eliminar el animal:", error);
-      throw error;
-    }
+    await deleteAnimal(id);
+    setAnimals((prevAnimals) => prevAnimals.filter((animal) => animal.id !== id));
   }, []);
 
   const handleUpdateAnimal = useCallback(async (id: string, updatedFields: Partial<AnimalType>) => {
-    try {
-      await updateAnimal(id, updatedFields);
-      setAnimals((prevAnimals) =>
-        prevAnimals.map((animal) => (animal.id === id ? { ...animal, ...updatedFields } : animal)),
-      );
-    } catch (error) {
-      // eslint-disable-next-line
-        console.error("Error al actualizar los datos del animal:", error);
-      throw error;
-    }
+    await updateAnimal(id, updatedFields);
+    setAnimals((prevAnimals) =>
+      prevAnimals.map((animal) => (animal.id === id ? { ...animal, ...updatedFields } : animal)),
+    );
   }, []);
 
   const handleToggleAdopted = useCallback(async (id: string, adopted: boolean) => {
@@ -72,11 +54,10 @@ export function useAnimals() {
         body: JSON.stringify({ id, adopted }),
       });
 
-      if (!response.ok) throw new Error("Error al actualizar el estado de adopción");
+      if (!response.ok) throw new Error("toggle failed");
     } catch (error) {
-      // eslint-disable-next-line
-        console.error("Error al actualizar el estado de adopción:", error);
       setAnimals((prev) => prev.map((a) => (a.id === id ? { ...a, adopted: !adopted } : a)));
+      throw error;
     }
   }, []);
 
@@ -84,6 +65,7 @@ export function useAnimals() {
     animals,
     loading,
     error,
+    reload: load,
     handleDeleteAnimal,
     handleUpdateAnimal,
     handleToggleAdopted,

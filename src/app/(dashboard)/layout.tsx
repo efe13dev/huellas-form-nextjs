@@ -1,29 +1,16 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { auth } from "@/auth";
 
 import { Header } from "@/components/Header";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { status } = useSession();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      router.replace("/login");
-    }
-  }, [router, status]);
-
-  if (status !== "authenticated") {
-    return <div className="min-h-screen bg-background" />;
-  }
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  if (!(await auth())) redirect("/login");
 
   return (
     <>
       <Header />
-      {children}
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>
     </>
   );
 }

@@ -23,8 +23,23 @@ export const typeLabels: Record<string, string> = {
   other: "Otro",
 };
 
-export const typeIcons: Record<string, string> = {
-  dog: "\ud83d\udc36",
-  cat: "\ud83d\udc31",
-  other: "\ud83d\udc3e",
+export const newsTypeLabels: Record<string, string> = {
+  none: "Sin tipo",
+  urgente: "Urgente",
+  perdido: "Perdido",
+  encontrado: "Encontrado",
+  adopcion: "Adopción",
+  evento: "Evento",
+  noticia: "Noticia",
+  salud: "Salud",
+};
+
+export const normalizeNewsType = (type?: string | null): string => {
+  const normalized = (type ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  return normalized in newsTypeLabels ? normalized : "none";
 };
